@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GK MCQ Practice</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 40px; background: #f9f9f9; }
+    .quiz-container { max-width: 600px; margin: auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+    .question { font-size: 18px; margin-bottom: 15px; }
+    .option { margin: 8px 0; }
+    button { margin-top: 15px; padding: 10px 15px; border: none; border-radius: 5px; background: #007bff; color: white; cursor: pointer; }
+    button:hover { background: #0056b3; }
+    .result { margin-top: 15px; font-weight: bold; }
+  </style>
+</head>
+<body>
+ <div class="quiz-container">
+    <div id="quiz"></div>
+    <button id="checkBtn">Check Answer</button>
+    <button id="nextBtn" disabled>Next Question</button>
+    <div class="result" id="result"></div>
+  </div>
+
+  <script>
+    let currentQuestion = 0;
+    let score = 0;
+    let questions = [];
+
+    fetch("questions.json")
+      .then(res => res.json())
+      .then(data => {
+        questions = data;
+        showQuestion();
+      });
+
+    function showQuestion() {
+      const q = questions[currentQuestion];
+      const quizDiv = document.getElementById("quiz");
+
+      quizDiv.innerHTML = `
+        <div class="question">${q.number}. ${q.question}</div>
+        ${q.options.map(opt => `
+          <div class="option">
+            <label>
+              <input type="radio" name="option" value="${opt}"> ${opt}
+            </label>
+          </div>
+        `).join("")}
+      `;
+
+      // Reset buttons & result
+      document.getElementById("result").textContent = "";
+      document.getElementById("checkBtn").disabled = false;
+      document.getElementById("nextBtn").disabled = true;
+    }
+
+    document.getElementById("checkBtn").addEventListener("click", () => {
+      const selected = document.querySelector("input[name='option']:checked");
+      if (!selected) {
+        alert("Choose an answer!");
+        return;
+      }
+
+      if (selected.value === questions[currentQuestion].answer) {
+        score++;
+        document.getElementById("result").textContent = "✅ Correct!";
+      } else {
+        document.getElementById("result").textContent = 
+          "❌ Wrong! Correct Answer: " + questions[currentQuestion].answer;
+      }
+
+      document.getElementById("checkBtn").disabled = true;
+      document.getElementById("nextBtn").disabled = false;
+    });
+
+    document.getElementById("nextBtn").addEventListener("click", () => {
+      currentQuestion++;
+      if (currentQuestion < questions.length) {
+        showQuestion();
+      } else {
+        document.getElementById("quiz").innerHTML = 
+          `<h2>🎉 Quiz Finished!</h2><p>Your Score: ${score}/${questions.length}</p>`;
+        document.getElementById("checkBtn").style.display = "none";
+        document.getElementById("nextBtn").style.display = "none";
+      }
+    });
+  </script>
+</body>
+</html>
