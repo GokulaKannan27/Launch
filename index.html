@@ -97,7 +97,7 @@
       if (selected.value === q.answer) {
         resultDiv.textContent = "✅ Correct!";
       } else {
-        resultDiv.textContent = "❌ Wrong! Correct: " + q.answer;
+        resultDiv.textContent = "❌ Wrong! Correct: ";
         selected.parentElement.parentElement.classList.add("blink");
         setTimeout(() => {
           selected.parentElement.parentElement.classList.remove("blink");
