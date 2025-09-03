@@ -3,103 +3,128 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GK MCQ Practice</title>
+  <title>SRB and DRM Practice Questions</title>
   <style>
     body { font-family: Arial, sans-serif; margin: 40px; background: #f9f9f9; }
-    .quiz-container { max-width: 600px; margin: auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
-    .question { font-size: 18px; margin-bottom: 15px; }
-    .option { margin: 8px 0; }
-    button { margin-top: 15px; padding: 10px 15px; border: none; border-radius: 5px; background: #007bff; color: white; cursor: pointer; }
-    button:hover { background: #0056b3; }
-    .result { margin-top: 15px; font-weight: bold; }
+    .quiz-container { max-width: 800px; margin: auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+    .question-box { border: 1px solid #ddd; padding: 15px; border-radius: 8px; margin-bottom: 20px; background: #fff; }
+    .question { font-size: 18px; margin-bottom: 10px; }
+    .option { margin: 6px 0; }
+    .btn { margin: 5px 5px 0 0; padding: 6px 12px; border: none; border-radius: 5px; cursor: pointer; }
+    .reset-btn { background: #6c757d; color: white; }
+    .check-btn { background: #007bff; color: white; }
+    .btn:hover { opacity: 0.9; }
+    .result { margin-top: 10px; font-weight: bold; }
+    .navigation { margin-top: 20px; display: flex; justify-content: space-between; }
+    #resetQuizBtn { background:#dc3545; color:white; padding:8px 15px; border:none; border-radius:5px; cursor:pointer; margin-top:15px; }
+
+    /* Blinking effect */
+    .blink {
+      animation: blink 0.5s step-start 4;
+      background-color: #ffcccc;
+    }
+    @keyframes blink {
+      50% { background-color: transparent; }
+    }
   </style>
 </head>
 <body>
  <div class="quiz-container">
     <div id="quiz"></div>
-    <button id="checkBtn">Check Answer</button>
-    <button id="nextBtn" disabled>Next Question</button>
-    <div class="result" id="result"></div>
+
+    <div class="navigation">
+      <button id="prevBtn" disabled>⬅ Prev</button>
+      <button id="nextBtn">Next ➡</button>
+    </div>
+
+    <button id="resetQuizBtn" style="display:none;">Reset Quiz</button>
   </div>
 
   <script>
-  let currentQuestion = 0;
-  let score = 0;
-  let questions = [];
+    let currentPage = 0;
+    const questionsPerPage = 10;
+    let questions = [];
 
-  // Utility function to shuffle an array
-  function shuffle(array) {
-    for (let i = array.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [array[i], array[j]] = [array[j], array[i]];
+    fetch("questions.json")
+      .then(res => res.json())
+      .then(data => {
+        questions = data;
+        showPage();
+      });
+
+    function showPage() {
+      const start = currentPage * questionsPerPage;
+      const end = start + questionsPerPage;
+      const pageQuestions = questions.slice(start, end);
+
+      const quizDiv = document.getElementById("quiz");
+      quizDiv.innerHTML = pageQuestions.map((q, index) => `
+        <div class="question-box" data-qid="${start + index}">
+          <div class="question">${start + index + 1}. ${q.question}</div>
+          ${q.options.map(opt => `
+            <div class="option">
+              <label>
+                <input type="radio" name="q${start + index}" value="${opt}"> ${opt}
+              </label>
+            </div>
+          `).join("")}
+          <button class="btn reset-btn" onclick="resetChoice(${start + index})">Reset Choices</button>
+          <button class="btn check-btn" onclick="checkAnswer(${start + index})">Check Answer</button>
+          <div class="result" id="result-${start + index}"></div>
+        </div>
+      `).join("");
+
+      document.getElementById("prevBtn").disabled = currentPage === 0;
+      document.getElementById("nextBtn").disabled = end >= questions.length;
     }
-    return array;
-  }
 
-  fetch("questions.json")
-    .then(res => res.json())
-    .then(data => {
-      // Shuffle questions
-      questions = shuffle(data);
-      showQuestion();
+    function resetChoice(qIndex) {
+      const radios = document.querySelectorAll(`input[name='q${qIndex}']`);
+      radios.forEach(r => r.checked = false);
+      document.getElementById(`result-${qIndex}`).textContent = "";
+    }
+
+    function checkAnswer(qIndex) {
+      const q = questions[qIndex];
+      const selected = document.querySelector(`input[name='q${qIndex}']:checked`);
+      const resultDiv = document.getElementById(`result-${qIndex}`);
+
+      if (!selected) {
+        alert("Choose an answer!");
+        return;
+      }
+
+      if (selected.value === q.answer) {
+        resultDiv.textContent = "✅ Correct!";
+      } else {
+        resultDiv.textContent = "❌ Wrong! Correct: " + q.answer;
+        selected.parentElement.parentElement.classList.add("blink");
+        setTimeout(() => {
+          selected.parentElement.parentElement.classList.remove("blink");
+        }, 2000);
+      }
+    }
+
+    document.getElementById("nextBtn").addEventListener("click", () => {
+      currentPage++;
+      showPage();
+      if ((currentPage + 1) * questionsPerPage >= questions.length) {
+        document.getElementById("resetQuizBtn").style.display = "inline-block";
+      }
     });
 
-  function showQuestion() {
-    const q = questions[currentQuestion];
+    document.getElementById("prevBtn").addEventListener("click", () => {
+      if (currentPage > 0) {
+        currentPage--;
+        showPage();
+      }
+    });
 
-    // Shuffle options for this question
-    const shuffledOptions = shuffle([...q.options]);
-
-    const quizDiv = document.getElementById("quiz");
-
-    quizDiv.innerHTML = `
-      <div class="question">${currentQuestion + 1}. ${q.question}</div>
-      ${shuffledOptions.map(opt => `
-        <div class="option">
-          <label>
-            <input type="radio" name="option" value="${opt}"> ${opt}
-          </label>
-        </div>
-      `).join("")}
-    `;
-
-    // Reset buttons & result
-    document.getElementById("result").textContent = "";
-    document.getElementById("checkBtn").disabled = false;
-    document.getElementById("nextBtn").disabled = true;
-  }
-
-  document.getElementById("checkBtn").addEventListener("click", () => {
-    const selected = document.querySelector("input[name='option']:checked");
-    if (!selected) {
-      alert("Choose an answer!");
-      return;
-    }
-
-    if (selected.value === questions[currentQuestion].answer) {
-      score++;
-      document.getElementById("result").textContent = "✅ Correct!";
-    } else {
-      document.getElementById("result").textContent =
-        "❌ Wrong! Correct Answer: " + questions[currentQuestion].answer;
-    }
-
-    document.getElementById("checkBtn").disabled = true;
-    document.getElementById("nextBtn").disabled = false;
-  });
-
-  document.getElementById("nextBtn").addEventListener("click", () => {
-    currentQuestion++;
-    if (currentQuestion < questions.length) {
-      showQuestion();
-    } else {
-      document.getElementById("quiz").innerHTML =
-        `<h2>🎉 Quiz Finished!</h2><p>Your Score: ${score}/${questions.length}</p>`;
-      document.getElementById("checkBtn").style.display = "none";
-      document.getElementById("nextBtn").style.display = "none";
-    }
-  });
-</script>
-
+    document.getElementById("resetQuizBtn").addEventListener("click", () => {
+      currentPage = 0;
+      showPage();
+      document.getElementById("resetQuizBtn").style.display = "none";
+    });
+  </script>
 </body>
 </html>
